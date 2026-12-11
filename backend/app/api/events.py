@@ -1,0 +1,40 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.api.dependencies import get_admin_user
+from app.database import get_db
+from app.models.user import User
+from app.schemas.event import EventCreate, EventResponse
+from app.services.event_service import create_event, list_events
+
+router = APIRouter(prefix="/api/events", tags=["Events"])
+
+
+@router.post(
+    "",
+    response_model=EventResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_new_event(
+    event_data: EventCreate,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(get_admin_user),
+):
+    try:
+        return create_event(db, event_data)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(error),
+        ) from error
+
+
+@router.get(
+    "",
+    response_model=list[EventResponse],
+)
+def get_events(
+    search: str | None = None,
+    db: Session = Depends(get_db),
+):
+    return list_events(db, search)
