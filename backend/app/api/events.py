@@ -1,7 +1,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_admin_user
@@ -10,6 +10,7 @@ from app.models.user import User
 from app.schemas.event import EventCreate, EventResponse
 from app.services.event_service import (
     create_event,
+    delete_event,
     list_events,
     update_event,
 )
@@ -72,3 +73,29 @@ def update_existing_event(
         )
 
     return event
+
+
+@router.delete(
+    "/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_existing_event(
+    event_id: UUID,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(get_admin_user),
+):
+    try:
+        deleted = delete_event(db, event_id)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(error),
+        ) from error
+
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

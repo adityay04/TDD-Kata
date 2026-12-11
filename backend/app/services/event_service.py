@@ -5,6 +5,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.models.booking import Booking
 from app.models.event import Event
 from app.schemas.event import EventCreate
 
@@ -105,3 +106,30 @@ def update_event(
         raise ValueError("Event code already exists")
 
     return event
+
+
+def delete_event(db: Session, event_id: UUID) -> bool:
+    event = db.scalar(
+        select(Event)
+        .where(Event.id == event_id)
+        .with_for_update()
+    )
+
+    if event is None:
+        return False
+
+    existing_booking = db.scalar(
+        select(Booking.id)
+        .where(Booking.event_id == event_id)
+        .limit(1)
+    )
+
+    if existing_booking is not None:
+        raise ValueError(
+            "Cannot delete an event that has booking history"
+        )
+
+    db.delete(event)
+    db.commit()
+
+    return True
