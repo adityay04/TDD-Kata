@@ -1,3 +1,6 @@
+
+from uuid import UUID
+
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -57,3 +60,48 @@ def list_events(
     query = query.order_by(Event.start_time.asc())
 
     return list(db.scalars(query).all())
+
+
+def update_event(
+    db: Session,
+    event_id: UUID,
+    event_data: EventCreate,
+) -> Event | None:
+    event = db.get(Event, event_id)
+
+    if event is None:
+        return None
+
+    existing_event = db.scalar(
+        select(Event).where(
+            Event.event_code == event_data.event_code,
+            Event.id != event_id,
+        )
+    )
+
+    if existing_event:
+        raise ValueError("Event code already exists")
+
+    booked_seats = event.total_seats - event.available_seats
+
+    if event_data.total_seats < booked_seats:
+        raise ValueError(
+            "Total seats cannot be less than already booked seats"
+        )
+
+    event.event_code = event_data.event_code
+    event.name = event_data.name
+    event.description = event_data.description
+    event.start_time = event_data.start_time
+    event.price = event_data.price
+    event.total_seats = event_data.total_seats
+    event.available_seats = event_data.total_seats - booked_seats
+
+    try:
+        db.commit()
+        db.refresh(event)
+    except IntegrityError:
+        db.rollback()
+        raise ValueError("Event code already exists")
+
+    return event

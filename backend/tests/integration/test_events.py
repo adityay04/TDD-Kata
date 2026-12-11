@@ -61,6 +61,20 @@ def create_admin_token(client, email="admin@example.com"):
     return login_user(client, email)
 
 
+def create_event_for_update(client):
+    token = create_admin_token(client)
+
+    response = client.post(
+        "/api/events",
+        json=get_event_data(),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 201
+
+    return token, response.json()["id"]
+
+
 def test_unauthenticated_user_cannot_create_event(client):
     response = client.post(
         "/api/events",
@@ -197,6 +211,7 @@ def test_event_rejects_zero_seats(client):
 
     assert response.status_code == 422
 
+
 def test_event_rejects_non_integer_seats(client):
     token = create_admin_token(client)
 
@@ -210,6 +225,7 @@ def test_event_rejects_non_integer_seats(client):
     )
 
     assert response.status_code == 422
+
 
 def test_anyone_can_list_events(client):
     token = create_admin_token(client)
@@ -280,3 +296,68 @@ def test_search_returns_empty_list_when_no_events_match(client):
 
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_unauthenticated_user_cannot_update_event(client):
+    _, event_id = create_event_for_update(client)
+
+    response = client.put(
+        f"/api/events/{event_id}",
+        json=get_event_data(),
+    )
+
+    assert response.status_code == 401
+
+
+def test_regular_user_cannot_update_event(client):
+    _, event_id = create_event_for_update(client)
+
+    email = "regular@example.com"
+    register_user(client, email)
+    user_token = login_user(client, email)
+
+    response = client.put(
+        f"/api/events/{event_id}",
+        json=get_event_data(),
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+
+    assert response.status_code == 403
+
+
+def test_admin_can_update_event(client):
+    token, event_id = create_event_for_update(client)
+
+    updated_data = get_event_data()
+    updated_data["name"] = "Advanced Python Conference"
+    updated_data["description"] = "An advanced Python event"
+    updated_data["price"] = 750
+
+    response = client.put(
+        f"/api/events/{event_id}",
+        json=updated_data,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Advanced Python Conference"
+    assert response.json()["description"] == "An advanced Python event"
+    assert response.json()["price"] == "750.00"
+
+    with SessionLocal() as db:
+        event = db.get(Event, event_id)
+
+        assert event.name == "Advanced Python Conference"
+        assert event.price == 750
+
+
+def test_admin_cannot_update_nonexistent_event(client):
+    token = create_admin_token(client)
+
+    response = client.put(
+        "/api/events/00000000-0000-0000-0000-000000000001",
+        json=get_event_data(),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 404
