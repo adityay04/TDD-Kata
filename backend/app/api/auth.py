@@ -3,8 +3,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_current_user
 from app.core.security import create_access_token
 from app.database import get_db
+from app.models.user import User
 from app.schemas.auth import Token, UserRegister, UserResponse
 from app.services.auth_service import authenticate_user, register_user
 
@@ -52,3 +54,10 @@ def login(
         "access_token": access_token,
         "token_type": "bearer",
     }
+
+
+@router.get("/me", response_model=UserResponse)
+def get_me(
+    current_user: User = Depends(get_current_user),
+):
+    return current_user
