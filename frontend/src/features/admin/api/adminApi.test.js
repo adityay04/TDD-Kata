@@ -62,21 +62,17 @@ describe("Admin API", () => {
       available_seats: 110,
     };
 
-    api.put.mockResolvedValue({ data: responseData });
+    api.post.mockResolvedValue({ data: responseData });
 
     const result = await addSeats(
       { ...eventData, id: "event-123", available_seats: 90 },
       20,
     );
 
-    expect(api.put).toHaveBeenCalledWith("/api/events/event-123", {
-      event_code: eventData.event_code,
-      name: eventData.name,
-      description: eventData.description,
-      start_time: eventData.start_time,
-      price: eventData.price,
-      total_seats: 120,
-    });
+    expect(api.post).toHaveBeenCalledWith(
+      "/api/events/event-123/add-seats",
+      { seats: 20 },
+    );
 
     expect(result).toEqual(responseData);
   });

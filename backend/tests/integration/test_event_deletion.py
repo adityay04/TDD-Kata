@@ -57,6 +57,10 @@ def create_event(client, token):
         "event_code": "PYCONF2027",
         "name": "Python Conference",
         "description": "A developer conference",
+        "venue": "New Delhi Convention Centre",
+        "category": "Technology",
+        "venue": "New Delhi Convention Centre",
+        "category": "Technology",
         "start_time": (
             datetime.now(timezone.utc) + timedelta(days=30)
         ).isoformat(),

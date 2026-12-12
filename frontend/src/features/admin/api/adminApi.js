@@ -7,11 +7,7 @@ export const createEvent = async (eventData) => {
 };
 
 export const updateEvent = async (eventId, eventData) => {
-  const response = await api.put(
-    `/api/events/${eventId}`,
-    eventData,
-  );
-
+  const response = await api.put(`/api/events/${eventId}`, eventData);
   return response.data;
 };
 
@@ -20,14 +16,9 @@ export const deleteEvent = async (eventId) => {
 };
 
 export const addSeats = async (event, additionalSeats) => {
-  const updatedEventData = {
-    event_code: event.event_code,
-    name: event.name,
-    description: event.description,
-    start_time: event.start_time,
-    price: event.price,
-    total_seats: event.total_seats + additionalSeats,
-  };
-
-  return updateEvent(event.id, updatedEventData);
+  const response = await api.post(
+    `/api/events/${event.id}/add-seats`,
+    { seats: additionalSeats },
+  );
+  return response.data;
 };

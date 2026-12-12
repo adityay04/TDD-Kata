@@ -4,10 +4,20 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import LoginPage from "./features/auth/pages/LoginPage";
 import RegisterPage from "./features/auth/pages/RegisterPage";
 import EventsPage from "./features/events/pages/EventsPage";
+import BookingPage from "./features/bookings/pages/BookingPage";
 import MyBookingsPage from "./features/bookings/pages/MyBookingsPage";
 import AdminPage from "./features/admin/pages/AdminPage";
+import LandingPage from "./features/landing/pages/LandingPage";
 
 import ProtectedRoute from "./components/layout/ProtectedRouter";
+import Navbar from "./components/layout/Navbar";
+
+const AppLayout = ({ children }) => (
+  <div className="page-enter">
+    <Navbar />
+    {children}
+  </div>
+);
 
 const App = () => {
   return (
@@ -20,7 +30,20 @@ const App = () => {
           path="/events"
           element={
             <ProtectedRoute>
-              <EventsPage />
+              <AppLayout>
+                <EventsPage />
+              </AppLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/events/:eventId/book"
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <BookingPage />
+              </AppLayout>
             </ProtectedRoute>
           }
         />
@@ -29,7 +52,9 @@ const App = () => {
           path="/my-bookings"
           element={
             <ProtectedRoute>
-              <MyBookingsPage />
+              <AppLayout>
+                <MyBookingsPage />
+              </AppLayout>
             </ProtectedRoute>
           }
         />
@@ -38,13 +63,15 @@ const App = () => {
           path="/admin"
           element={
             <ProtectedRoute requiredRole="admin">
-              <AdminPage />
+              <AppLayout>
+                <AdminPage />
+              </AppLayout>
             </ProtectedRoute>
           }
         />
 
-        <Route path="/" element={<Navigate to="/events" replace />} />
-        <Route path="*" element={<Navigate to="/events" replace />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

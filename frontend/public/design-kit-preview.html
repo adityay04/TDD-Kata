@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TDD KATA — Brand Direction Preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root { font-family: "Host Grotesk", Arial, sans-serif; color: #201f20; background: #fff; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 48px 24px; }
+      main { max-width: 1200px; margin: auto; }
+      .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+      h1 { margin: 12px 0 8px; font-size: 44px; line-height: 1.04; letter-spacing: -.055em; font-weight: 600; }
+      .intro { color: #494949; font-size: 16px; }
+      .board { display: grid; grid-template-columns: 1.08fr .92fr; gap: 18px; margin-top: 36px; }
+      .panel { border: 1px solid #e0e0df; border-radius: 8px; padding: 26px; }
+      .panel h2 { margin: 0 0 20px; font-size: 16px; letter-spacing: -.02em; }
+      .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+      .swatch { min-width: 0; }
+      .color { height: 74px; border: 1px solid #e0e0df; border-radius: 6px; }
+      .swatch p { margin: 8px 0 0; font-size: 11px; color: #494949; }
+      .type-sample { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+      .display { font-size: 35px; font-weight: 500; line-height: 1.05; letter-spacing: -.05em; }
+      .bodycopy { color: #494949; font-size: 15px; line-height: 1.55; }
+      .type-note { margin-top: 10px; color: #606060; font-size: 11px; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; }
+      .button { border: 1px solid #2e5bff; border-radius: 9999px; padding: 12px 19px; color: white; background: #2e5bff; font-family: inherit; font-size: 13px; font-weight: 600; }
+      .secondary { border-color: #e0e0df; background: white; color: #201f20; }
+      .input { min-width: 180px; border: 1px solid #d5d5d4; border-radius: 9999px; padding: 12px 16px; color: #606060; font-size: 13px; }
+      .identity { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+      .wordmark { font-size: 24px; font-weight: 700; letter-spacing: -.07em; }
+      .ticket { width: 52px; height: 38px; border: 2px solid #2e5bff; border-radius: 5px; background: linear-gradient(90deg, transparent 0 68%, #2e5bff 68% 71%, transparent 71%); position: relative; }
+      .ticket:before, .ticket:after { content: ""; position: absolute; right: 12px; width: 3px; height: 3px; border-radius: 50%; background: #2e5bff; }
+      .ticket:before { top: 9px; } .ticket:after { bottom: 9px; }
+      .note { color: #606060; font-size: 12px; line-height: 1.6; }
+      .bottom { margin-top: 18px; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+      @media (max-width: 740px) { body { padding: 28px 18px; } h1 { font-size: 36px; } .board { grid-template-columns: 1fr; } .swatches { grid-template-columns: repeat(3, 1fr); } .type-sample { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">TDD KATA · Visual direction 01</p>
+      <h1>Bright, direct, built around the plan.</h1>
+      <p class="intro">A crisp white canvas with sharp black typography, a deliberate blue action, and ticket geometry as the product signature.</p>
+      <div class="board">
+        <section class="panel">
+          <h2>Color system · one ground, one action</h2>
+          <div class="swatches">
+            <div class="swatch"><div class="color" style="background:#fff"></div><p>Canvas<br>#FFFFFF</p></div>
+            <div class="swatch"><div class="color" style="background:#f7f6f6"></div><p>Soft surface<br>#F7F6F6</p></div>
+            <div class="swatch"><div class="color" style="background:#201f20"></div><p>Ink<br>#201F20</p></div>
+            <div class="swatch"><div class="color" style="background:#2e5bff"></div><p>Action blue<br>#2E5BFF</p></div>
+            <div class="swatch"><div class="color" style="background:#e0e0df"></div><p>Hairline<br>#E0E0DF</p></div>
+          </div>
+          <div class="controls">
+            <button class="button">Explore events&nbsp; ↗</button>
+            <button class="button secondary">How it works</button>
+            <div class="input">Search events</div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Type · quiet utility, confident display</h2>
+          <div class="type-sample">
+            <div><div class="display">Make the<br />plan happen.</div><div class="type-note">Host Grotesk · display 48 / 1.02 · 500</div></div>
+            <div><div class="bodycopy">Find events, choose your seats, and keep every booking together. One clear place for the details that matter.</div><div class="type-note">Host Grotesk · body 16 / 1.55 · 400</div></div>
+          </div>
+        </section>
+      </div>
+      <div class="board" style="margin-top:18px">
+        <section class="panel">
+          <h2>Mark and shape language</h2>
+          <div class="identity"><div class="wordmark">TDD KATA</div><div class="ticket" aria-label="Ticket mark"></div></div>
+          <div class="bottom"><p class="note">Wordmark: uppercase, compact tracking, no extra symbol.<br />Ticket perforation becomes the small, ownable brand mark.</p><p class="note">Surfaces: flat<br />Corners: 8px<br />Controls: pill</p></div>
+        </section>
+        <section class="panel">
+          <h2>Image direction</h2>
+          <p class="note">Product-first imagery: real event cards, real booking states, and a browser-frame preview. Use existing geometric artwork only as a supporting accent; avoid fabricated partner marks or unverified testimonials.</p>
+          <p class="note"><strong>Landing page scope:</strong> header, event discovery hero, logo/category strip, feature rows, 3-step process, testimonials, 3 pricing plans, 6 FAQs, final CTA, and grouped footer links.</p>
+          <p class="note"><a href="/design-hero-preview.html" style="color:#2e5bff">Open first-screen prototype →</a></p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

@@ -50,6 +50,10 @@ def get_event_data(event_code, name):
         "event_code": event_code,
         "name": name,
         "description": "A developer conference",
+        "venue": "New Delhi Convention Centre",
+        "category": "Technology",
+        "venue": "New Delhi Convention Centre",
+        "category": "Technology",
         "start_time": (
             datetime.now(timezone.utc) + timedelta(days=30)
         ).isoformat(),

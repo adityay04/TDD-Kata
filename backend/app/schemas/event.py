@@ -16,6 +16,8 @@ class EventCreate(BaseModel):
     event_code: str = Field(min_length=2, max_length=50)
     name: str = Field(min_length=2, max_length=150)
     description: str = Field(min_length=1)
+    venue: str = Field(min_length=1, max_length=200)
+    category: str = Field(min_length=1, max_length=100)
     start_time: AwareDatetime
     price: Decimal = Field(
         ge=0,
@@ -54,12 +56,28 @@ class EventCreate(BaseModel):
 
         return normalized
 
+    @field_validator("venue", "category")
+    @classmethod
+    def validate_required_text_fields(cls, value: str) -> str:
+        normalized = value.strip()
+
+        if not normalized:
+            raise ValueError("This field cannot be empty")
+
+        return normalized
+
+
+class AddSeatsRequest(BaseModel):
+    seats: int = Field(ge=1)
+
 
 class EventResponse(BaseModel):
     id: UUID
     event_code: str
     name: str
     description: str
+    venue: str
+    category: str
     start_time: datetime
     price: Decimal
     total_seats: int

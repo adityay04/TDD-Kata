@@ -12,25 +12,26 @@ const initialForm = {
   event_code: "",
   name: "",
   description: "",
+  venue: "",
+  category: "",
   start_time: "",
   price: "",
   total_seats: "",
 };
 
-const formatPrice = (price) => {
-  return new Intl.NumberFormat("en-IN", {
+const formatPrice = (price) =>
+  new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    minimumFractionDigits: 2,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(Number(price));
-};
 
-const formatDate = (date) => {
-  return new Intl.DateTimeFormat("en-IN", {
+const formatDate = (date) =>
+  new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(date));
-};
 
 const toLocalDateTime = (date) => {
   const localDate = new Date(date);
@@ -40,6 +41,12 @@ const toLocalDateTime = (date) => {
     .toISOString()
     .slice(0, 16);
 };
+
+const inputClass =
+  "w-full rounded-xl border border-[#e0e0df] bg-[#f7f6f6] px-4 py-3 text-sm text-[#201f20] outline-none transition placeholder:text-[#606060] focus:border-[#2e5bff]";
+
+const labelClass =
+  "mb-2 block text-xs font-semibold uppercase tracking-wider text-[#606060]";
 
 const AdminPage = () => {
   const [events, setEvents] = useState([]);
@@ -104,6 +111,8 @@ const AdminPage = () => {
       event_code: event.event_code,
       name: event.name,
       description: event.description,
+      venue: event.venue || "",
+      category: event.category || "",
       start_time: toLocalDateTime(event.start_time),
       price: String(event.price),
       total_seats: String(event.total_seats),
@@ -138,13 +147,14 @@ const AdminPage = () => {
     setError("");
 
     const eventData = {
-      ...formData,
       event_code: formData.event_code.trim().toUpperCase(),
       name: formData.name.trim(),
       description: formData.description.trim(),
       start_time: new Date(formData.start_time).toISOString(),
       price: formData.price,
       total_seats: Number(formData.total_seats),
+      ...(formData.venue.trim() ? { venue: formData.venue.trim() } : {}),
+      ...(formData.category.trim() ? { category: formData.category.trim() } : {}),
     };
 
     setIsSaving(true);
@@ -164,7 +174,11 @@ const AdminPage = () => {
           ),
         );
       } else {
-        const createdEvent = await createEvent(eventData);
+        const createdEvent = await createEvent({
+          ...eventData,
+          venue: formData.venue.trim(),
+          category: formData.category.trim(),
+        });
 
         setEvents((currentEvents) => [
           createdEvent,
@@ -176,6 +190,7 @@ const AdminPage = () => {
     } catch (submissionError) {
       setError(
         submissionError.response?.data?.detail ||
+          submissionError.message ||
           `Unable to ${editingEvent ? "update" : "create"} event. Please try again.`,
       );
     } finally {
@@ -197,10 +212,7 @@ const AdminPage = () => {
     setIsSaving(true);
 
     try {
-      const updatedEvent = await addSeats(
-        addingSeatsEvent,
-        seats,
-      );
+      const updatedEvent = await addSeats(addingSeatsEvent, seats);
 
       setEvents((currentEvents) =>
         currentEvents.map((currentEvent) =>
@@ -214,6 +226,7 @@ const AdminPage = () => {
     } catch (submissionError) {
       setError(
         submissionError.response?.data?.detail ||
+          submissionError.message ||
           "Unable to add seats. Please try again.",
       );
     } finally {
@@ -226,9 +239,7 @@ const AdminPage = () => {
       `Are you sure you want to delete ${event.name}?`,
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     setError("");
 
@@ -243,347 +254,391 @@ const AdminPage = () => {
     } catch (deletionError) {
       setError(
         deletionError.response?.data?.detail ||
+          deletionError.message ||
           "Unable to delete event. Please try again.",
       );
     }
   };
 
+  const totalSeats = events.reduce(
+    (total, event) => total + event.total_seats,
+    0,
+  );
+
+  const availableSeats = events.reduce(
+    (total, event) => total + event.available_seats,
+    0,
+  );
+
+  const inputFields = [
+    {
+      name: "event_code",
+      label: "Event code",
+      placeholder: "E.g. MUSIC2026",
+      required: true,
+      minLength: 2,
+      maxLength: 50,
+    },
+    {
+      name: "name",
+      label: "Event name",
+      placeholder: "E.g. The Indie Music Festival",
+      required: true,
+      minLength: 2,
+      maxLength: 150,
+    },
+    {
+      name: "venue",
+      label: "Venue",
+      placeholder: "E.g. Jawaharlal Nehru Stadium",
+      required: !editingEvent,
+      maxLength: 200,
+    },
+    {
+      name: "category",
+      label: "Category",
+      placeholder: "E.g. Music, Technology, Sports",
+      required: !editingEvent,
+      maxLength: 100,
+    },
+    {
+      name: "start_time",
+      label: "Start time",
+      type: "datetime-local",
+      required: true,
+    },
+    {
+      name: "price",
+      label: "Ticket price (INR)",
+      type: "number",
+      placeholder: "499",
+      required: true,
+      min: 0,
+      step: "0.01",
+    },
+    {
+      name: "total_seats",
+      label: "Total seats",
+      type: "number",
+      placeholder: "250",
+      required: true,
+      min: 1,
+      step: 1,
+    },
+  ];
+
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-10 text-white sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <section className="mb-10">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.25em] text-indigo-400">
-            Administration
-          </p>
+    <main className="min-h-screen bg-[#ffffff] px-4 py-10 text-[#201f20] sm:px-8">
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+          <div>
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.3em] text-[#2e5bff]">
+              TDD KATA / CONTROL ROOM
+            </p>
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+              Your events.
+              <br />
+              <span className="text-[#2e5bff]">Your stage.</span>
+            </h1>
+            <p className="mt-4 max-w-lg text-sm leading-6 text-[#606060]">
+              Create experiences, manage ticket inventory, and keep
+              every event running smoothly.
+            </p>
+          </div>
 
-          <h1 className="text-4xl font-bold tracking-tight">
-            Admin Dashboard
-          </h1>
-
-          <p className="mt-4 text-slate-400">
-            Manage events, ticket availability, and reservations.
-          </p>
-        </section>
-
-        <div className="mb-8 flex justify-end">
           <button
             type="button"
             onClick={openCreateForm}
-            className="min-h-11 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white transition hover:bg-indigo-500"
+            className="min-h-12 rounded-xl bg-[#2e5bff] px-6 py-3 text-sm font-bold text-[#ffffff] transition hover:bg-[#214be4]"
           >
-            Create Event
+            + Create event
           </button>
-        </div>
+        </header>
 
-        {isFormOpen && (
-          <section className="mb-10 rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
-            <h2 className="mb-6 text-2xl font-semibold">
-              {editingEvent ? "Edit event" : "Create a new event"}
-            </h2>
+        <section className="mb-10 grid gap-4 sm:grid-cols-3">
+          {[
+            { label: "Total events", value: events.length },
+            { label: "Total capacity", value: totalSeats.toLocaleString("en-IN") },
+            { label: "Available seats", value: availableSeats.toLocaleString("en-IN") },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-2xl border border-[#e0e0df] bg-[#f7f6f6] p-6"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#606060]">
+                {item.label}
+              </p>
+              <p className="mt-3 text-3xl font-bold tracking-tight text-[#2e5bff]">
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </section>
 
-            <form onSubmit={handleSubmit} className="grid gap-5">
+        {(isFormOpen || addingSeatsEvent) && (
+          <section className="mb-10 rounded-2xl border border-[#2e5bff]/30 bg-[#f7f6f6] p-6 sm:p-8">
+            <div className="mb-7 flex items-start justify-between gap-4">
               <div>
-                <label
-                  htmlFor="event_code"
-                  className="mb-2 block text-sm font-medium text-slate-300"
-                >
-                  Event Code
-                </label>
-                <input
-                  id="event_code"
-                  name="event_code"
-                  type="text"
-                  required
-                  minLength={2}
-                  maxLength={50}
-                  value={formData.event_code}
-                  onChange={handleInputChange}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="name"
-                  className="mb-2 block text-sm font-medium text-slate-300"
-                >
-                  Event Name
-                </label>
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  required
-                  minLength={2}
-                  maxLength={150}
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="description"
-                  className="mb-2 block text-sm font-medium text-slate-300"
-                >
-                  Description
-                </label>
-                <textarea
-                  id="description"
-                  name="description"
-                  required
-                  value={formData.description}
-                  onChange={handleInputChange}
-                  rows={3}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="start_time"
-                  className="mb-2 block text-sm font-medium text-slate-300"
-                >
-                  Start Time
-                </label>
-                <input
-                  id="start_time"
-                  name="start_time"
-                  type="datetime-local"
-                  required
-                  value={formData.start_time}
-                  onChange={handleInputChange}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="price"
-                  className="mb-2 block text-sm font-medium text-slate-300"
-                >
-                  Ticket Price
-                </label>
-                <input
-                  id="price"
-                  name="price"
-                  type="number"
-                  required
-                  min="0"
-                  step="0.01"
-                  value={formData.price}
-                  onChange={handleInputChange}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="total_seats"
-                  className="mb-2 block text-sm font-medium text-slate-300"
-                >
-                  Total Seats
-                </label>
-                <input
-                  id="total_seats"
-                  name="total_seats"
-                  type="number"
-                  required
-                  min="1"
-                  step="1"
-                  value={formData.total_seats}
-                  onChange={handleInputChange}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="min-h-11 rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isSaving
-                    ? "Saving..."
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2e5bff]">
+                  {addingSeatsEvent ? "Inventory management" : "Event management"}
+                </p>
+                <h2 className="mt-2 text-2xl font-bold">
+                  {addingSeatsEvent
+                    ? "Expand capacity"
                     : editingEvent
-                      ? "Update Event"
-                      : "Save Event"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={closeForm}
-                  disabled={isSaving}
-                  className="min-h-11 rounded-xl border border-slate-700 px-6 py-3 font-semibold text-slate-300 transition hover:bg-slate-800"
-                >
-                  Cancel
-                </button>
+                      ? "Edit event"
+                      : "Create something memorable"}
+                </h2>
               </div>
-            </form>
+
+              <button
+                type="button"
+                onClick={addingSeatsEvent ? closeAddSeatsForm : closeForm}
+                disabled={isSaving}
+                aria-label="Close form"
+                className="rounded-lg border border-[#e0e0df] px-3 py-2 text-sm text-[#606060] hover:bg-[#f7f6f6]"
+              >
+                Close
+              </button>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600"
+              >
+                {error}
+              </div>
+            )}
+
+            {addingSeatsEvent ? (
+              <form onSubmit={handleAddSeats} className="max-w-xl space-y-5">
+                <p className="text-sm text-[#606060]">
+                  Adding seats to <strong className="text-[#201f20]">{addingSeatsEvent.name}</strong>.
+                  Current capacity: {addingSeatsEvent.total_seats}.
+                </p>
+
+                <div>
+                  <label htmlFor="additional_seats" className={labelClass}>
+                    Additional seats
+                  </label>
+                  <input
+                    id="additional_seats"
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                    value={additionalSeats}
+                    onChange={(event) => setAdditionalSeats(event.target.value)}
+                    className={inputClass}
+                    placeholder="Enter number of seats"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="rounded-xl bg-[#2e5bff] px-6 py-3 text-sm font-bold text-[#ffffff] disabled:opacity-50"
+                  >
+                    {isSaving ? "Adding..." : "Confirm add seats"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeAddSeatsForm}
+                    disabled={isSaving}
+                    className="rounded-xl border border-[#e0e0df] px-6 py-3 text-sm font-semibold text-[#494949]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
+                {inputFields.map((field) => (
+                  <div
+                    key={field.name}
+                    className={field.name === "name" || field.name === "start_time" ? "sm:col-span-2" : ""}
+                  >
+                    <label htmlFor={field.name} className={labelClass}>
+                      {field.label}
+                    </label>
+                    <input
+                      id={field.name}
+                      name={field.name}
+                      type={field.type || "text"}
+                      placeholder={field.placeholder}
+                      required={field.required}
+                      minLength={field.minLength}
+                      maxLength={field.maxLength}
+                      min={field.min}
+                      step={field.step}
+                      value={formData[field.name]}
+                      onChange={handleInputChange}
+                      className={inputClass}
+                    />
+                  </div>
+                ))}
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="description" className={labelClass}>
+                    Description
+                  </label>
+                  <textarea
+                    id="description"
+                    name="description"
+                    required
+                    rows={4}
+                    value={formData.description}
+                    onChange={handleInputChange}
+                    placeholder="Tell people what makes this event worth attending..."
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-3 sm:col-span-2">
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="rounded-xl bg-[#2e5bff] px-6 py-3 text-sm font-bold text-[#ffffff] disabled:opacity-50"
+                  >
+                    {isSaving
+                      ? "Saving..."
+                      : editingEvent
+                        ? "Update event"
+                        : "Publish event"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    disabled={isSaving}
+                    className="rounded-xl border border-[#e0e0df] px-6 py-3 text-sm font-semibold text-[#494949]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
           </section>
         )}
 
-        {addingSeatsEvent && (
-          <section className="mb-10 rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
-            <h2 className="mb-2 text-2xl font-semibold">
-              Add seats
-            </h2>
-
-            <p className="mb-6 text-sm text-slate-400">
-              Add more seats to {addingSeatsEvent.name}.
-            </p>
-
-            <form onSubmit={handleAddSeats} className="grid gap-5">
-              <div>
-                <label
-                  htmlFor="additional_seats"
-                  className="mb-2 block text-sm font-medium text-slate-300"
-                >
-                  Additional Seats
-                </label>
-
-                <input
-                  id="additional_seats"
-                  name="additional_seats"
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  value={additionalSeats}
-                  onChange={(event) =>
-                    setAdditionalSeats(event.target.value)
-                  }
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="min-h-11 rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isSaving ? "Adding..." : "Confirm Add Seats"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={closeAddSeatsForm}
-                  disabled={isSaving}
-                  className="min-h-11 rounded-xl border border-slate-700 px-6 py-3 font-semibold text-slate-300 transition hover:bg-slate-800"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </section>
-        )}
-
-        {error && (
+        {error && !isFormOpen && !addingSeatsEvent && (
           <div
             role="alert"
-            className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-300"
+            className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600"
           >
             {error}
           </div>
         )}
 
         {isLoading && (
-          <div
-            role="status"
-            className="flex min-h-48 items-center justify-center text-slate-400"
-          >
+          <div role="status" className="py-20 text-center text-[#606060]">
             Loading events...
           </div>
         )}
 
-        {!isLoading && !error && events.length === 0 && (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-10 text-center">
-            <h2 className="text-xl font-semibold">No events found</h2>
-            <p className="mt-2 text-slate-400">
-              Create an event to start managing your reservations.
+        {!isLoading && events.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-[#e0e0df] bg-[#f7f6f6] px-6 py-16 text-center">
+            <p className="text-4xl">✳</p>
+            <h2 className="mt-5 text-2xl font-bold">No events found</h2>
+            <p className="mt-2 text-sm text-[#606060]">
+              Create your first event to get things moving.
             </p>
+            <button
+              type="button"
+              onClick={openCreateForm}
+              className="mt-6 rounded-xl bg-[#2e5bff] px-6 py-3 text-sm font-bold text-[#ffffff]"
+            >
+              Create your first event
+            </button>
           </div>
         )}
 
         {!isLoading && events.length > 0 && (
-          <section className="grid gap-5">
-            {events.map((event) => (
-              <article
-                key={event.id}
-                className="rounded-2xl border border-slate-800 bg-slate-900 p-6"
-              >
-                <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
-                      {event.event_code}
-                    </p>
+          <section>
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-xl font-bold">Event inventory</h2>
+              <span className="text-xs text-[#606060]">
+                {events.length} {events.length === 1 ? "event" : "events"}
+              </span>
+            </div>
 
-                    <h2 className="mt-2 text-xl font-semibold">
-                      {event.name}
-                    </h2>
+            <div className="space-y-4">
+              {events.map((event) => (
+                <article
+                  key={event.id}
+                  className="rounded-2xl border border-[#e0e0df] bg-[#f7f6f6] p-5 transition hover:border-[#2e5bff]/30 sm:p-6"
+                >
+                  <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-[#2e5bff]/10 px-3 py-1 text-xs font-bold text-[#2e5bff]">
+                          {event.event_code}
+                        </span>
+                        {event.category && (
+                          <span className="rounded-full border border-[#e0e0df] px-3 py-1 text-xs text-[#b2b4a9]">
+                            {event.category}
+                          </span>
+                        )}
+                      </div>
 
-                    <p className="mt-2 text-sm text-slate-400">
-                      {event.description}
-                    </p>
-
-                    <p className="mt-4 text-sm text-slate-400">
-                      {formatDate(event.start_time)}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-6 sm:text-right">
-                    <div>
-                      <p className="text-xs text-slate-500">
-                        Ticket price
+                      <h3 className="mt-4 text-xl font-bold">{event.name}</h3>
+                      <p className="mt-2 text-sm leading-6 text-[#606060]">
+                        {event.description}
                       </p>
-                      <p className="mt-1 font-semibold">
-                        {formatPrice(event.price)}
-                      </p>
+
+                      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#b2b4a9]">
+                        {event.venue && <span>⌖ {event.venue}</span>}
+                        <span>◷ {formatDate(event.start_time)}</span>
+                      </div>
                     </div>
 
-                    <div>
-                      <p className="text-xs text-slate-500">
-                        Available seats
-                      </p>
-                      <p className="mt-1 font-semibold">
-                        {event.available_seats} / {event.total_seats}
-                      </p>
+                    <div className="grid grid-cols-2 gap-6 border-t border-[#e0e0df] pt-5 lg:min-w-80 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                      <div>
+                        <p className="text-xs text-[#606060]">Ticket price</p>
+                        <p className="mt-2 font-bold">{formatPrice(event.price)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-[#606060]">Available / Capacity</p>
+                        <p className="mt-2 font-bold text-[#2e5bff]">
+                          {event.available_seats} / {event.total_seats}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-6 flex flex-wrap gap-3 border-t border-slate-800 pt-5">
-                  <button
-                    type="button"
-                    onClick={() => openEditForm(event)}
-                    aria-label={`Edit ${event.name}`}
-                    className="rounded-lg border border-indigo-500/40 px-4 py-2 text-sm font-semibold text-indigo-300 transition hover:bg-indigo-500/10"
-                  >
-                    Edit
-                  </button>
+                  <div className="mt-6 flex flex-wrap gap-2 border-t border-[#e0e0df] pt-5">
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(event)}
+                      aria-label={`Edit ${event.name}`}
+                      className="rounded-lg border border-[#e0e0df] px-4 py-2 text-xs font-semibold text-[#494949] transition hover:border-[#2e5bff]/50 hover:text-[#2e5bff]"
+                    >
+                      Edit event
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => openAddSeatsForm(event)}
-                    aria-label={`Add seats to ${event.name}`}
-                    className="rounded-lg border border-emerald-500/40 px-4 py-2 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/10"
-                  >
-                    Add Seats
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => openAddSeatsForm(event)}
+                      aria-label={`Add seats to ${event.name}`}
+                      className="rounded-lg border border-[#2e5bff]/30 px-4 py-2 text-xs font-semibold text-[#2e5bff] transition hover:bg-[#2e5bff]/10"
+                    >
+                      + Add seats
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteEvent(event)}
-                    aria-label={`Delete ${event.name}`}
-                    className="rounded-lg border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </article>
-            ))}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteEvent(event)}
+                      aria-label={`Delete ${event.name}`}
+                      className="rounded-lg border border-red-500/30 px-4 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-500/10"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
           </section>
         )}
       </div>

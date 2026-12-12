@@ -11,6 +11,10 @@ class BookingCreate(BaseModel):
     tickets: int = Field(ge=1)
 
 
+class TicketBookingRequest(BaseModel):
+    tickets: int = Field(ge=1)
+
+
 class BookingResponse(BaseModel):
     id: UUID
     user_id: UUID

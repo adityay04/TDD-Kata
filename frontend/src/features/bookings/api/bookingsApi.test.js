@@ -44,8 +44,8 @@ describe("Bookings API", () => {
     const result = await createBooking(bookingData);
 
     expect(mockPost).toHaveBeenCalledWith(
-      "/api/bookings",
-      bookingData,
+      "/api/events/event-123/book",
+      { tickets: 2 },
     );
     expect(result).toEqual(booking);
   });

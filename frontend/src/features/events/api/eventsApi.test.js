@@ -67,4 +67,30 @@ describe("Events API", () => {
     });
     expect(result).toEqual(events);
   });
+
+  it("searches events using advanced filters", async () => {
+    mockGet.mockResolvedValue({ data: [] });
+
+    await getEvents({
+      name: "conference",
+      venue: "Delhi",
+      category: "Technology",
+      startDate: "2027-01-01",
+      endDate: "2027-12-31",
+      minPrice: "500",
+      maxPrice: "1000",
+    });
+
+    expect(mockGet).toHaveBeenCalledWith("/api/events/search", {
+      params: {
+        name: "conference",
+        venue: "Delhi",
+        category: "Technology",
+        start_date: "2027-01-01",
+        end_date: "2027-12-31",
+        min_price: "500",
+        max_price: "1000",
+      },
+    });
+  });
 });

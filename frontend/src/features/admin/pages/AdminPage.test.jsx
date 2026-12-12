@@ -185,6 +185,16 @@ describe("AdminPage", () => {
     );
 
     await user.type(
+      screen.getByLabelText(/venue/i),
+      "Convention Center",
+    );
+
+    await user.type(
+      screen.getByLabelText(/category/i),
+      "Technology",
+    );
+
+    await user.type(
       screen.getByLabelText(/description/i),
       "An artificial intelligence conference",
     );
@@ -206,7 +216,7 @@ describe("AdminPage", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: /^save event$/i,
+        name: /^publish event$/i,
       }),
     );
 
@@ -218,6 +228,8 @@ describe("AdminPage", () => {
         start_time: new Date("2027-03-15T10:00").toISOString(),
         price: "499.00",
         total_seats: 100,
+        venue: "Convention Center",
+        category: "Technology",
       });
     });
 

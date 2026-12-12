@@ -47,6 +47,10 @@ def get_event_data():
         "event_code": "PYCONF2027",
         "name": "Python Conference",
         "description": "A Python developer conference",
+        "venue": "New Delhi Convention Centre",
+        "category": "Technology",
+        "venue": "New Delhi Convention Centre",
+        "category": "Technology",
         "start_time": (
             datetime.now(timezone.utc) + timedelta(days=30)
         ).isoformat(),
@@ -236,7 +240,10 @@ def test_anyone_can_list_events(client):
         headers={"Authorization": f"Bearer {token}"},
     )
 
-    response = client.get("/api/events")
+    response = client.get(
+        "/api/events",
+        headers={"Authorization": f"Bearer {token}"},
+    )
 
     assert response.status_code == 200
     assert len(response.json()) == 1
@@ -244,7 +251,11 @@ def test_anyone_can_list_events(client):
 
 
 def test_list_events_returns_empty_list_when_no_events_exist(client):
-    response = client.get("/api/events")
+    token = create_admin_token(client)
+    response = client.get(
+        "/api/events",
+        headers={"Authorization": f"Bearer {token}"},
+    )
 
     assert response.status_code == 200
     assert response.json() == []
@@ -262,6 +273,7 @@ def test_users_can_search_events_by_name(client):
     response = client.get(
         "/api/events",
         params={"search": "Python"},
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 200
@@ -281,6 +293,7 @@ def test_users_can_search_events_by_event_code(client):
     response = client.get(
         "/api/events",
         params={"search": "PYCONF"},
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 200
@@ -289,9 +302,11 @@ def test_users_can_search_events_by_event_code(client):
 
 
 def test_search_returns_empty_list_when_no_events_match(client):
+    token = create_admin_token(client)
     response = client.get(
         "/api/events",
         params={"search": "Nonexistent"},
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 200

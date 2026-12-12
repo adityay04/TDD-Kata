@@ -2,7 +2,10 @@
 import api from "../../../lib/api/client";
 
 export const createBooking = async (bookingData) => {
-  const response = await api.post("/api/bookings", bookingData);
+  const response = await api.post(
+    `/api/events/${bookingData.event_id}/book`,
+    { tickets: bookingData.tickets },
+  );
   return response.data;
 };
 

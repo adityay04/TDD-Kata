@@ -31,6 +31,14 @@ class Event(Base):
         Text,
         nullable=False,
     )
+    venue: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False,
+    )
+    category: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
     start_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

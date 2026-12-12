@@ -19,10 +19,15 @@ import {
   getMyBookings,
   cancelBooking,
 } from "../api/bookingsApi";
+import { getEvents } from "../../events/api/eventsApi";
 
 vi.mock("../api/bookingsApi", () => ({
   getMyBookings: vi.fn(),
   cancelBooking: vi.fn(),
+}));
+
+vi.mock("../../events/api/eventsApi", () => ({
+  getEvents: vi.fn(),
 }));
 
 const mockBookings = [
@@ -50,6 +55,7 @@ describe("MyBookingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal("confirm", vi.fn(() => true));
+    getEvents.mockResolvedValue([]);
   });
 
   afterEach(() => {
